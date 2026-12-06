@@ -1,0 +1,26 @@
+$content = @"
+# Cấu hình mạng LAN (khớp với SystemInfoClient)
+server.discovery.udp.port=5001
+server.info.tcp.port=5002
+server.offline.timeout.seconds=20
+
+# Khóa bí mật HMAC-SHA256 xác thực gói tin LAN (ưu tiên biến môi trường SYSMONITOR_HMAC_SECRET)
+security.hmac.secret=KHOA_BI_MAT_NOI_BO_2026
+
+# Cấu hình H2 Database cục bộ
+db.path=./data/sysmonitor
+db.username=sa
+db.password=
+db.auto.server=true
+
+# Giao diện & API nội bộ cho Tailwind + shadcn/ui
+ui.http.port=8088
+ui.web.dist.path=./ui-shadcn/dist
+ui.auto.open.browser=false
+
+# Đường dẫn log
+log.file=./logs/server.log
+"@
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText("D:\Project\SystemInfoServer\config\server.properties.example", $content.Replace("`r`n", "`n").Replace("`n", [Environment]::NewLine), $utf8)
+Copy-Item "D:\Project\SystemInfoServer\config\server.properties.example" "D:\Project\SystemInfoServer\config\server.properties" -Force

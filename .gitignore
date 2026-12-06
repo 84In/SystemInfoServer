@@ -1,0 +1,37 @@
+# Compiled & build artifacts
+target/
+build-pkg/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.dmg
+*.deb
+
+# Sensitive config & secrets
+config/server.properties
+config/client.properties
+secrets/
+*.env
+*.key
+*.pem
+
+# H2 Database & runtime logs
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+logs/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Frontend (ui-shadcn)
+ui-shadcn/node_modules/
+ui-shadcn/dist/
