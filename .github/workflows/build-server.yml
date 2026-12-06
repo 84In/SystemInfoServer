@@ -1,27 +1,28 @@
-name: Build SystemInfoServer
+name: Build & Release SystemInfoServer (Windows)
 
 on:
   push:
-    branches:
-      - main
-      - master
     tags:
       - "v*"
-  pull_request:
-    branches:
-      - main
-      - master
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag hoặc phiên bản release (ví dụ: v1.0.0)"
+        required: false
+        default: "v1.0.0"
+
+permissions:
+  contents: write
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-windows:
+    runs-on: windows-latest
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           java-version: "21"
@@ -29,19 +30,41 @@ jobs:
           cache: "maven"
 
       - name: Build JAR with Maven
+        shell: pwsh
         run: mvn -B clean package -DskipTests
 
-      - name: Upload Server JAR artifact
+      - name: Package Windows release bundle (.zip)
+        shell: pwsh
+        run: |
+          $distDir = "dist\SystemInfoServer-windows"
+          New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+          Copy-Item "target\SystemInfoServer*.jar" -Destination $distDir
+          if (Test-Path "config\server.properties") {
+            Copy-Item "config\server.properties" -Destination $distDir
+          }
+          $runBat = @'
+          @echo off
+          chcp 65001 >nul
+          java -Dfile.encoding=UTF-8 -jar SystemInfoServer.jar
+          pause
+          '@
+          Set-Content -Path "$distDir\run-server.bat" -Value $runBat -Encoding UTF8
+          Compress-Archive -Path "$distDir\*" -DestinationPath "dist\SystemInfoServer-windows.zip" -Force
+
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SystemInfoServer-jar
-          path: target/*.jar
-          if-no-files-found: error
+          name: SystemInfoServer-windows
+          path: dist\SystemInfoServer-windows.zip
 
-      - name: Publish GitHub Release on tag push
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      - name: Create GitHub Release for Windows
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v3
         with:
-          files: target/*.jar
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
+          name: SystemInfoServer ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }} (Windows)
+          files: |
+            dist\SystemInfoServer-windows.zip
+            target\SystemInfoServer*.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
